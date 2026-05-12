@@ -1,0 +1,1827 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#1f1b4d" />
+<title>Pricing Calculator — คำนวณราคาขาย Pre-order</title>
+<style>
+  /* ---------- Design tokens ---------- */
+  :root {
+    --bg:           oklch(0.985 0.008 70);
+    --bg-tint:      oklch(0.965 0.018 60);
+    --surface:      #ffffff;
+    --ink:          oklch(0.30 0.04 290);
+    --ink-2:        oklch(0.48 0.03 290);
+    --ink-3:        oklch(0.64 0.02 290);
+    --line:         oklch(0.92 0.015 290);
+    --line-strong:  oklch(0.85 0.025 290);
+
+    --primary:      oklch(0.66 0.10 295);   /* dusty lavender */
+    --primary-2:    oklch(0.58 0.11 295);
+    --primary-ink:  #ffffff;
+    --primary-soft: oklch(0.96 0.03 295);
+
+    --accent:       oklch(0.80 0.10 35);    /* soft peach */
+    --accent-ink:   oklch(0.32 0.10 30);
+    --accent-soft:  oklch(0.96 0.04 35);
+
+    --ok:           oklch(0.72 0.10 160);   /* soft mint */
+    --ok-soft:      oklch(0.95 0.04 160);
+    --warn:         oklch(0.82 0.10 80);    /* soft butter */
+    --warn-soft:    oklch(0.97 0.05 85);
+    --bad:          oklch(0.68 0.13 20);    /* soft coral */
+    --bad-soft:     oklch(0.96 0.04 25);
+
+    --shadow-sm: 0 1px 2px rgba(20,20,40,.05), 0 1px 0 rgba(255,255,255,.6) inset;
+    --shadow-md: 0 1px 3px rgba(20,20,40,.06), 0 8px 24px -12px rgba(20,20,40,.10);
+    --radius: 10px;
+    --radius-sm: 8px;
+    --radius-lg: 14px;
+
+    --font:
+      -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai",
+      "Helvetica Neue", Helvetica, "Sukhumvit Set", "Bai Jamjuree", Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--font);
+    color: var(--ink);
+    background:
+      radial-gradient(1200px 600px at 80% -10%, oklch(0.94 0.05 35 / .65), transparent 60%),
+      radial-gradient(900px 600px at -10% 10%, oklch(0.94 0.05 295 / .65), transparent 55%),
+      var(--bg);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    font-size: 13px;
+    line-height: 1.4;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  ::-webkit-scrollbar { height: 8px; width: 8px; }
+  ::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 8px; }
+
+  /* ---------- Layout ---------- */
+  .app {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 14px 12px 36px;
+  }
+  @media (min-width: 720px) {
+    .app { padding: 20px 20px 48px; }
+  }
+
+  /* ---------- Header ---------- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: grid; place-items: center;
+    background: linear-gradient(140deg, oklch(0.80 0.09 295) 0%, oklch(0.82 0.09 320) 50%, oklch(0.84 0.10 35) 100%);
+    color: #fff;
+    font-size: 18px;
+    box-shadow: var(--shadow-md), 0 0 0 1px rgba(255,255,255,.5) inset;
+    flex: 0 0 auto;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .brand p {
+    margin: 1px 0 0;
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  .icon-btn {
+    height: 34px; min-width: 34px;
+    padding: 0 8px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    color: var(--ink-2);
+    transition: all .15s ease;
+    box-shadow: var(--shadow-sm);
+  }
+  .icon-btn:hover { color: var(--ink); border-color: var(--line-strong); }
+  .icon-btn:active { transform: translateY(1px); }
+  .icon-btn svg { width: 16px; height: 16px; }
+
+  /* ---------- Tabs ---------- */
+  .tabs {
+    display: inline-flex;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 3px;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 10px;
+    width: 100%;
+    max-width: 320px;
+  }
+  .tabs button {
+    flex: 1;
+    height: 30px;
+    border: 0;
+    background: transparent;
+    border-radius: 999px;
+    color: var(--ink-3);
+    font-weight: 600;
+    font-size: 12px;
+    transition: all .15s ease;
+  }
+  .tabs button.active {
+    background: var(--primary);
+    color: var(--primary-ink);
+    box-shadow: 0 1px 2px rgba(31,27,77,.25), 0 0 0 1px rgba(255,255,255,.12) inset;
+  }
+
+  /* ---------- Card ---------- */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  .card h2 {
+    margin: 0 0 10px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    display: flex; align-items: center; gap: 7px;
+  }
+  .card.collapsible > h2,
+  .card.collapsible > .tier-head { cursor: pointer; user-select: none; }
+  .card.collapsible > h2:hover,
+  .card.collapsible > .tier-head:hover h2 { color: var(--primary); }
+  .card-chevron {
+    margin-left: auto;
+    width: 18px; height: 18px;
+    display: inline-grid; place-items: center;
+    color: var(--ink-3);
+    transition: transform .2s ease;
+  }
+  .card.collapsed .card-chevron { transform: rotate(-90deg); }
+  .card-body { transition: max-height .25s ease, opacity .2s ease; overflow: hidden; }
+  .card.collapsed .card-body { max-height: 0 !important; opacity: 0; margin: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; pointer-events: none; }
+  .card.collapsed { padding-bottom: 8px; }
+  .card.collapsed > h2 { margin-bottom: 0; }
+  .card.collapsed > .tier-head { margin-bottom: 0; }
+  .card h2 .num {
+    display: inline-grid; place-items: center;
+    width: 18px; height: 18px;
+    border-radius: 5px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 11px;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  /* ---------- Inputs ---------- */
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-2);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .field label .hint { font-weight: 500; color: var(--ink-3); font-size: 10px; }
+  .input, select.input {
+    height: 38px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    padding: 0 10px;
+    transition: all .15s ease;
+    width: 100%;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    -webkit-appearance: none;
+    appearance: none;
+    font-size: 13px;
+  }
+  .input:focus, select.input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px oklch(0.32 0.10 275 / .15);
+  }
+  .input.big {
+    height: 46px;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  select.input {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%23555' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .grid-1 { display: grid; gap: 10px; }
+
+  /* ---------- Segmented control ---------- */
+  .seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    background: var(--bg-tint);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    height: 32px;
+    border-radius: 7px;
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--ink-2);
+    transition: all .15s ease;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .seg button.active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgba(20,20,40,.08), 0 0 0 1px var(--line);
+  }
+  .seg button:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* ---------- FX bar ---------- */
+  .fxbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, var(--primary-soft), oklch(0.97 0.02 275));
+    border: 1px solid oklch(0.88 0.04 275);
+    margin: 8px 0 10px;
+  }
+  .fxbar .left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .fxbar .dot {
+    width: 8px; height: 8px;
+    background: var(--ok);
+    border-radius: 50%;
+    box-shadow: 0 0 0 3px oklch(0.58 0.13 155 / .25);
+    animation: pulse 1.8s ease-in-out infinite;
+    flex: 0 0 auto;
+  }
+  .fxbar .dot.stale { background: var(--ink-3); box-shadow: 0 0 0 3px oklch(0.58 0.015 270 / .25); animation: none; }
+  .fxbar .label { font-size: 10px; font-weight: 600; color: var(--primary); letter-spacing: 0.08em; text-transform: uppercase; }
+  .fxbar .rate { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 13px; }
+  .fxbar .ago { font-size: 10px; color: var(--ink-3); }
+  .fxbar .refresh {
+    height: 28px; padding: 0 9px;
+    border-radius: 7px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--ink-2);
+    font-size: 12px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: all .15s ease;
+  }
+  .fxbar .refresh:hover { color: var(--primary); border-color: var(--primary); }
+  .fxbar .refresh svg { width: 12px; height: 12px; transition: transform .4s; }
+  .fxbar .refresh.spinning svg { transform: rotate(360deg); }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.65; transform: scale(0.92); }
+  }
+
+  /* ---------- Buffer toggle (removed) ---------- */
+  .buffer-removed {
+    display: none;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: var(--warn-soft);
+    border: 1px solid oklch(0.88 0.07 80);
+  }
+  .buffer .text strong { font-weight: 700; }
+  .buffer .text { font-size: 11px; color: oklch(0.40 0.08 75); line-height: 1.35; }
+  .buffer .text strong { color: oklch(0.32 0.10 70); }
+
+  /* Toggle switch */
+  .switch { position: relative; width: 38px; height: 22px; flex: 0 0 auto; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch .slider {
+    position: absolute; inset: 0;
+    background: var(--line-strong); border-radius: 999px;
+    transition: .2s;
+  }
+  .switch .slider::before {
+    content: ""; position: absolute;
+    height: 16px; width: 16px;
+    left: 3px; top: 3px;
+    background: #fff; border-radius: 50%;
+    box-shadow: 0 1px 2px rgba(0,0,0,.2);
+    transition: .2s;
+  }
+  .switch input:checked + .slider { background: oklch(0.65 0.15 75); }
+  .switch input:checked + .slider::before { transform: translateX(16px); }
+  .switch input:focus-visible + .slider { box-shadow: 0 0 0 3px oklch(0.75 0.14 75 / .35); }
+
+  /* ---------- Total cost box ---------- */
+  .totalbox {
+    margin-top: 10px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, oklch(0.96 0.04 160) 0%, oklch(0.94 0.06 160) 100%);
+    border: 1px solid oklch(0.85 0.07 160);
+    position: relative;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .totalbox .lbl { font-size: 10px; font-weight: 700; color: oklch(0.42 0.09 160); text-transform: uppercase; letter-spacing: 0.10em; }
+  .totalbox .big {
+    font-size: 24px;
+    font-weight: 800;
+    color: oklch(0.36 0.10 160);
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .totalbox .big .unit { font-size: 13px; font-weight: 600; opacity: .8; margin-left: 4px; }
+  .totalbox .bd {
+    font-size: 11px;
+    color: oklch(0.46 0.07 160);
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+    flex-basis: 100%;
+  }
+  .flash-cost { animation: flashGreen .8s ease; }
+  @keyframes flashGreen {
+    0% { box-shadow: 0 0 0 0 oklch(0.58 0.13 155 / .55); }
+    100% { box-shadow: 0 0 0 14px oklch(0.58 0.13 155 / 0); }
+  }
+
+  /* ---------- Result card ---------- */
+  .calc-grid { display: grid; gap: 12px; grid-template-columns: 1fr; }
+  @media (min-width: 640px) { .calc-grid { grid-template-columns: 1fr 1fr; } }
+
+  .or-divider {
+    display: flex; align-items: center; gap: 10px;
+    margin: 10px 0; color: var(--ink-3); font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+  }
+  .or-divider::before, .or-divider::after {
+    content: ""; flex: 1; height: 1px; background: var(--line);
+  }
+
+  .result {
+    border-radius: 10px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    transition: all .2s ease;
+    align-self: start;
+  }
+  .result.state-ok { border-color: oklch(0.78 0.13 155); background: var(--ok-soft); }
+  .result.state-warn { border-color: oklch(0.82 0.14 80); background: var(--warn-soft); }
+  .result.state-bad { border-color: oklch(0.78 0.15 25); background: var(--bad-soft); }
+  .result .state-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    padding: 3px 7px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--line);
+  }
+  .result.state-ok .state-pill { color: oklch(0.40 0.13 155); border-color: oklch(0.80 0.11 155); }
+  .result.state-warn .state-pill { color: oklch(0.42 0.13 75); border-color: oklch(0.82 0.12 80); }
+  .result.state-bad .state-pill { color: oklch(0.48 0.18 25); border-color: oklch(0.80 0.13 25); }
+
+  .result .pill-row { display: flex; align-items: center; justify-content: space-between; }
+  .result .price-out {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin: 6px 0 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .result .price-out .unit { font-size: 13px; font-weight: 600; opacity: .65; margin-left: 4px; }
+  .result .price-sub { font-size: 11px; color: var(--ink-3); margin-bottom: 8px; }
+
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .stat {
+    padding: 7px 9px;
+    border-radius: 7px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+  .stat .k { font-size: 9px; font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat .v { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 1px; }
+  .stat.profit .v { color: oklch(0.44 0.13 155); }
+  .stat.profit.bad .v { color: var(--bad); }
+  .flash-result { animation: flashResult .8s ease; }
+  @keyframes flashResult {
+    0% { transform: scale(1.01); }
+    100% { transform: scale(1); }
+  }
+
+  /* ---------- Tier table ---------- */
+  .tier-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 8px;
+  }
+  .tier-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -14px; padding: 0 14px; }
+  .tier-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-variant-numeric: tabular-nums;
+    min-width: 480px;
+  }
+  .tier-table th, .tier-table td {
+    text-align: right;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--line);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .tier-table th {
+    text-align: right;
+    color: var(--ink-3);
+    font-weight: 600;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    border-bottom: 1px solid var(--line-strong);
+    padding: 7px 10px;
+  }
+  .tier-table th:first-child, .tier-table td:first-child { text-align: left; }
+  .tier-table tr.row-be td { color: var(--bad); }
+  .tier-table tr.row-star td {
+    background: oklch(0.96 0.06 155);
+  }
+  .tier-table tr.row-star td:first-child::after {
+    content: " ⭐"; color: oklch(0.68 0.15 85);
+  }
+  .tier-table tr.row-cap td { color: var(--ink-3); }
+  .tier-table td.amt { font-weight: 700; }
+  .tier-table td.rounded { color: var(--primary); font-weight: 800; }
+
+  /* ---------- Fee breakdown ---------- */
+  .fee-list {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .fee-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .fee-row:last-child { border-bottom: 0; }
+  .fee-row .lbl { color: var(--ink-2); display: flex; align-items: center; gap: 8px; }
+  .fee-row .val { font-weight: 600; }
+  .fee-row .val.minus { color: var(--bad); }
+  .fee-row .val.plus { color: oklch(0.48 0.13 155); }
+  .fee-row.sub { background: var(--bg-tint); font-weight: 600; }
+  .fee-row.sub .val { font-weight: 700; }
+  .fee-row.final { background: oklch(0.96 0.06 155); }
+  .fee-row.final .lbl { font-weight: 700; color: oklch(0.32 0.12 155); }
+  .fee-row.final .val { font-weight: 800; color: oklch(0.32 0.12 155); }
+  .fee-row.final.bad { background: var(--bad-soft); }
+  .fee-row.final.bad .lbl { color: var(--bad); }
+  .fee-row.final.bad .val { color: var(--bad); }
+  .fee-row.indent { padding-left: 24px; font-size: 11px; color: var(--ink-3); }
+  .fee-row.indent .val { font-weight: 500; color: var(--ink-2); }
+
+  /* ---------- Bulk ---------- */
+  .bulk-actions {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;
+  }
+  .btn {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 7px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 12px;
+    transition: all .15s ease;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .btn:hover { border-color: var(--line-strong); }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn.primary:hover { background: var(--primary-2); border-color: var(--primary-2); }
+  .btn.accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.ghost { background: transparent; }
+  .btn.danger { color: var(--bad); border-color: oklch(0.85 0.10 25); }
+  .btn.danger:hover { background: var(--bad-soft); }
+  .btn.sm { height: 30px; padding: 0 10px; font-size: 12px; border-radius: 6px; }
+
+  .bulk-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -18px; padding: 0 18px 4px; }
+  .bulk-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    min-width: 900px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .bulk-table th {
+    text-align: left;
+    padding: 8px 8px;
+    background: var(--bg-tint);
+    border-bottom: 1px solid var(--line-strong);
+    font-size: 11px;
+    color: var(--ink-3);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    position: sticky; top: 0;
+  }
+  .bulk-table td { padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  .bulk-table input, .bulk-table select {
+    width: 100%;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .bulk-table input:hover, .bulk-table select:hover { background: var(--bg-tint); }
+  .bulk-table input:focus, .bulk-table select:focus { outline: none; background: var(--surface); border-color: var(--primary); box-shadow: 0 0 0 2px oklch(0.32 0.10 275 / .15); }
+  .bulk-table td.out { font-weight: 700; }
+  .bulk-table td.out.good { color: oklch(0.44 0.13 155); }
+  .bulk-table td.out.bad { color: var(--bad); }
+  .bulk-table td.actions { text-align: right; }
+  .bulk-table tr:last-child td { border-bottom: 0; }
+
+  /* ---------- Modal ---------- */
+  .modal-bg {
+    position: fixed; inset: 0;
+    background: oklch(0.21 0.02 270 / .45);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    display: none;
+    align-items: flex-end; justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .modal-bg.open { display: flex; animation: fadeIn .15s ease; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .modal {
+    width: 100%;
+    max-width: 480px;
+    background: var(--surface);
+    border-radius: 16px 16px 12px 12px;
+    padding: 18px;
+    box-shadow: 0 24px 60px -20px rgba(20,20,40,.4);
+    animation: slideUp .2s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  @media (min-width: 560px) {
+    .modal-bg { align-items: center; }
+    .modal { border-radius: 16px; }
+  }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .modal-head h3 { margin: 0; font-size: 16px; font-weight: 700; }
+  .modal-close {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink-2);
+    display: grid; place-items: center;
+  }
+  .modal-foot { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+
+  .currency-suffix { position: relative; }
+  .currency-suffix::after {
+    content: attr(data-suffix);
+    position: absolute; right: 12px; top: 50%;
+    transform: translateY(-50%);
+    font-size: 12px;
+    color: var(--ink-3);
+    font-weight: 600;
+    pointer-events: none;
+  }
+  .currency-suffix .input { padding-right: 30px; }
+  .currency-suffix .input.big { padding-right: 48px; }
+
+  /* ---------- Hide / show tab content ---------- */
+  .pane { display: none; }
+  .pane.active { display: block; animation: paneIn .2s ease; }
+  @keyframes paneIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ---------- Hero summary ---------- */
+  .hero {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    margin: 0 -12px 14px;
+    padding: 14px 14px 14px;
+    background: linear-gradient(135deg, oklch(0.88 0.07 295) 0%, oklch(0.90 0.07 330) 50%, oklch(0.92 0.08 40) 100%);
+    color: oklch(0.28 0.05 295);
+    border-radius: 0 0 16px 16px;
+    box-shadow: 0 10px 24px -14px rgba(140,110,180,.40);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    overflow: hidden;
+  }
+  @media (min-width: 720px) {
+    .hero { margin: 0 0 14px; border-radius: 14px; padding: 16px 18px; }
+  }
+  .hero::before {
+    content: "";
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(360px 200px at 90% -10%, oklch(0.90 0.10 40 / .55), transparent 60%),
+      radial-gradient(280px 180px at -10% 110%, oklch(0.86 0.10 295 / .55), transparent 60%);
+    pointer-events: none;
+  }
+  .hero-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .hero-left { min-width: 0; flex: 1 1 220px; }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.10em;
+    color: oklch(0.36 0.10 30);
+    background: rgba(255,255,255,.55);
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.7);
+  }
+  .hero-tag.warn { color: oklch(0.40 0.12 70); background: rgba(255,250,220,.7); }
+  .hero-tag.bad  { color: oklch(0.42 0.14 22); background: rgba(255,225,220,.75); border-color: rgba(255,200,195,.8); }
+  .hero-tag .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px rgba(255,255,255,.45); }
+  .hero-price {
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+    margin-top: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .hero-price .unit { font-size: 15px; font-weight: 600; opacity: .7; margin-left: 4px; }
+  .hero-price .rounded {
+    font-size: 12px;
+    margin-left: 10px;
+    color: oklch(0.36 0.10 30);
+    background: rgba(255,255,255,.55);
+    border: 1px solid rgba(255,255,255,.7);
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-weight: 700;
+    vertical-align: middle;
+  }
+  .hero-sub {
+    margin-top: 4px;
+    color: oklch(0.42 0.05 295);
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .hero-stats {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    flex: 1 1 280px;
+    min-width: 240px;
+  }
+  .hero-stat {
+    background: rgba(255,255,255,.55);
+    border: 1px solid rgba(255,255,255,.75);
+    border-radius: 9px;
+    padding: 8px 10px;
+    backdrop-filter: blur(4px);
+  }
+  .hero-stat .k {
+    font-size: 9px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    color: oklch(0.50 0.05 295);
+  }
+  .hero-stat .v {
+    font-size: 13px; font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: oklch(0.30 0.05 295);
+  }
+  .hero-stat.profit .v { color: oklch(0.42 0.10 155); }
+  .hero-stat.profit.bad .v { color: oklch(0.50 0.14 22); }
+  .hero.state-warn { background: linear-gradient(135deg, oklch(0.92 0.07 80) 0%, oklch(0.91 0.08 60) 50%, oklch(0.92 0.09 35) 100%); }
+  .hero.state-bad  { background: linear-gradient(135deg, oklch(0.91 0.08 20) 0%, oklch(0.90 0.07 5) 50%, oklch(0.91 0.07 340) 100%); }
+  .hero-flash { animation: heroFlash .6s ease; }
+  @keyframes heroFlash {
+    0%   { box-shadow: 0 0 0 0 oklch(0.84 0.10 35 / .55), 0 10px 24px -14px rgba(140,110,180,.40); }
+    100% { box-shadow: 0 0 0 18px oklch(0.84 0.10 35 / 0), 0 10px 24px -14px rgba(140,110,180,.40); }
+  }
+  @media (max-width: 480px) {
+    .hero-price { font-size: 28px; }
+    .hero-stats { grid-template-columns: 1fr 1fr 1fr; }
+  }
+
+  /* ---------- Preset chips ---------- */
+  .preset-chips {
+    display: flex; flex-wrap: wrap; gap: 5px;
+    margin-bottom: 6px;
+  }
+  .preset-chip {
+    height: 26px;
+    padding: 0 9px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-2);
+    transition: all .15s ease;
+  }
+  .preset-chip.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+  .preset-chip:hover:not(.active) { border-color: var(--line-strong); }
+
+  /* ---------- Tier row click affordance ---------- */
+  .tier-table tbody tr { cursor: pointer; transition: background .12s ease; }
+  .tier-table tbody tr:hover td { background: oklch(0.97 0.02 275); }
+  .tier-table tbody tr.row-star:hover td { background: oklch(0.94 0.07 155); }
+  .tier-table td .apply-hint {
+    display: inline-block;
+    margin-left: 6px;
+    font-size: 10px;
+    color: var(--primary);
+    opacity: 0;
+    transition: opacity .15s ease;
+    font-weight: 700;
+  }
+  .tier-table tbody tr:hover .apply-hint { opacity: 1; }
+
+  /* ---------- OR pill toggle ---------- */
+  .input-toggle {
+    display: inline-flex;
+    background: var(--bg-tint);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 3px;
+    margin-bottom: 8px;
+    gap: 2px;
+  }
+  .input-toggle button {
+    height: 28px; padding: 0 12px;
+    border: 0;
+    background: transparent;
+    border-radius: 999px;
+    font-size: 11px; font-weight: 700;
+    color: var(--ink-3);
+    letter-spacing: 0.04em;
+    transition: all .15s ease;
+  }
+  .input-toggle button.active {
+    background: var(--surface);
+    color: var(--primary);
+    box-shadow: 0 1px 2px rgba(20,20,40,.08), 0 0 0 1px var(--line);
+  }
+
+  /* footer */
+  .footer-note {
+    text-align: center;
+    color: var(--ink-3);
+    font-size: 10px;
+    margin-top: 14px;
+  }
+
+  /* Smaller screens */
+  @media (max-width: 560px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .grid-3 { grid-template-columns: 1fr 1fr; }
+    .stats { grid-template-columns: 1fr 1fr; }
+    .card { padding: 12px; }
+    .totalbox .big { font-size: 22px; }
+  }
+
+  /* Subtle card hover for affordance */
+  .card { transition: border-color .15s ease, box-shadow .15s ease; }
+  .card:focus-within { border-color: oklch(0.80 0.06 275); }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">💰</div>
+      <div>
+        <h1>Pricing Calculator</h1>
+        <p>คำนวณราคาขาย Pre-order • Shopee &amp; Marketplace</p>
+      </div>
+    </div>
+    <button class="icon-btn" id="openSettings" aria-label="ตั้งค่า">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- Tabs -->
+  <div class="tabs" role="tablist">
+    <button id="tabSingleBtn" class="active" role="tab" aria-selected="true">สินค้าเดี่ยว</button>
+    <button id="tabBulkBtn" role="tab" aria-selected="false">ตารางหลายชิ้น</button>
+  </div>
+
+  <!-- ===== SINGLE PANE ===== -->
+  <section id="paneSingle" class="pane active">
+
+    <!-- Hero summary (sticky live result) -->
+    <div class="hero" id="hero">
+      <div class="hero-row">
+        <div class="hero-left">
+          <span class="hero-tag" id="heroTag"><span class="dot"></span><span id="heroTagText">ปลอดภัย</span></span>
+          <div class="hero-price">
+            <span id="heroPrice">0</span><span class="unit">฿</span>
+            <span class="rounded" id="heroRounded">฿_90 0</span>
+          </div>
+          <div class="hero-sub" id="heroSub">ราคาแนะนำที่ลูกค้าจะเห็น</div>
+        </div>
+        <div class="hero-stats">
+          <div class="hero-stat"><div class="k">ต้นทุน</div><div class="v" id="heroCost">0</div></div>
+          <div class="hero-stat profit" id="heroProfitWrap"><div class="k">กำไร</div><div class="v" id="heroProfit">0</div></div>
+          <div class="hero-stat"><div class="k">Margin</div><div class="v" id="heroMargin">0%</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cost Input Card -->
+    <div class="card">
+      <h2><span class="num">1</span> ต้นทุนสินค้า</h2>
+
+      <!-- Currency selector -->
+      <div class="field" style="margin-bottom: 8px;">
+        <label>สกุลเงินต้นทาง</label>
+        <div class="seg" id="curSeg">
+          <button data-cur="JPY" class="active">🇯🇵 เยน (JPY)</button>
+          <button data-cur="USD">🇺🇸 ดอลลาร์ (USD)</button>
+        </div>
+      </div>
+
+      <!-- FX bar -->
+      <div class="fxbar" id="fxbar">
+        <div class="left">
+          <span class="dot" id="fxDot"></span>
+          <div style="min-width:0;">
+            <div class="label">อัตรา <span id="fxLabel">JPY → THB</span></div>
+            <div class="rate"><span id="fxRate">0.2100</span> ฿ • <span class="ago" id="fxAgo">ยังไม่ดึง</span></div>
+          </div>
+        </div>
+        <button class="refresh" id="fxRefresh">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>
+          อัปเดต
+        </button>
+      </div>
+
+      <!-- Cost + rate -->
+      <div class="grid-2" style="margin-bottom: 8px;">
+        <div class="field">
+          <label>ต้นทุน <span class="hint" id="costHint">(JPY)</span></label>
+          <div class="currency-suffix" data-suffix="¥" id="costSuffix">
+            <input class="input big" id="costForeign" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+          </div>
+        </div>
+        <div class="field">
+          <label>เรท <span class="hint">(บาท / 1 หน่วย)</span></label>
+          <div class="currency-suffix" data-suffix="฿">
+            <input class="input big" id="costRate" type="number" inputmode="decimal" min="0" step="any" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Origin -->
+      <div class="field" style="margin-bottom: 8px;">
+        <label>ประเทศต้นทาง (ค่าส่ง)</label>
+        <div class="seg" id="originSeg">
+          <button data-origin="JP" class="active">🇯🇵 ญี่ปุ่น</button>
+          <button data-origin="US">🇺🇸 อเมริกา</button>
+        </div>
+      </div>
+
+      <!-- Shipping method -->
+      <div class="field" style="margin-bottom: 8px;">
+        <label>วิธีจัดส่ง <span class="hint" id="shipHint"></span></label>
+        <div class="seg" id="shipSeg">
+          <button data-ship="sea" class="active">🚢 เรือ • 110 ฿/กก.</button>
+          <button data-ship="air">✈️ เครื่อง • 350 ฿/กก.</button>
+        </div>
+      </div>
+
+      <!-- Preset -->
+      <div class="field" style="margin-bottom: 8px;">
+        <label>เลือกสินค้าเร่งกรอก <span class="hint">(เติมน้ำหนัก + ต้นทาง)</span></label>
+        <div class="preset-chips" id="presetChips">
+          <button class="preset-chip active" data-cat="">ทั้งหมด</button>
+        </div>
+        <select class="input" id="presetSel">
+          <option value="">— เลือกสินค้า —</option>
+        </select>
+      </div>
+
+      <!-- Weight + box + pack on one row -->
+      <div class="grid-3" style="margin-bottom: 8px;">
+        <div class="field">
+          <label>น้ำหนัก <span class="hint">(กก.)</span></label>
+          <div class="currency-suffix" data-suffix="kg">
+            <input class="input" id="weight" type="number" inputmode="decimal" min="0" step="any" />
+          </div>
+        </div>
+        <div class="field">
+          <label>กล่อง <span class="hint">(฿/ชิ้น)</span></label>
+          <input class="input" id="boxCost" type="number" inputmode="decimal" min="0" step="any" />
+        </div>
+        <div class="field">
+          <label>แพ็ก/ซอง <span class="hint">(฿/ชิ้น)</span></label>
+          <input class="input" id="packCost" type="number" inputmode="decimal" min="0" step="any" />
+        </div>
+      </div>
+
+      <!-- Buffer removed -->
+      <div style="display:none;">
+        <input type="checkbox" id="bufferOn" />
+        <span id="bufferLabel"></span>
+      </div>
+
+      <!-- Total box -->
+      <div class="totalbox" id="totalBox">
+        <div class="lbl">ต้นทุนรวมทั้งหมด</div>
+        <div class="big"><span id="totalCost">0.00</span><span class="unit">฿</span></div>
+        <div class="bd" id="totalBreakdown">สินค้า 0 + ส่ง 0 + แพ็ก 0</div>
+      </div>
+    </div>
+
+    <!-- Calculate Price Card -->
+    <div class="card">
+      <h2><span class="num">2</span> ตั้งกำไร / ราคา</h2>
+
+      <div class="input-toggle" id="modeToggle" role="tablist">
+        <button class="active" data-pmode="markup">กำหนดกำไร %</button>
+        <button data-pmode="price">กำหนดราคา ฿</button>
+      </div>
+
+      <div id="modeMarkupWrap">
+        <div class="field">
+          <label>กำไรที่ต้องการ <span class="hint">(Markup % จากต้นทุน)</span></label>
+          <div class="currency-suffix" data-suffix="%">
+            <input class="input big" id="markupIn" type="number" inputmode="decimal" min="0" step="0.5" value="20" />
+          </div>
+        </div>
+      </div>
+      <div id="modePriceWrap" style="display:none;">
+        <div class="field">
+          <label>ราคาขายที่จะตั้ง <span class="hint">(บาท)</span></label>
+          <div class="currency-suffix" data-suffix="฿">
+            <input class="input big" id="priceIn" type="number" inputmode="decimal" min="0" step="1" placeholder="—" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recommended Tiers Card -->
+    <div class="card collapsible" id="cardTiers">
+      <div class="tier-head" id="tierHead">
+        <h2 style="margin:0;"><span class="num">3</span> ราคาแนะนำหลายระดับ</h2>
+        <div class="seg" style="max-width:200px;" id="tierMode">
+          <button data-mode="markup" class="active">Markup</button>
+          <button data-mode="margin">Margin</button>
+        </div>
+        <span class="card-chevron" aria-hidden="true">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4 L6 8 L10 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+      </div>
+      <div class="card-body">
+        <div class="tier-wrap">
+        <table class="tier-table" id="tierTable">
+          <thead>
+            <tr>
+              <th>ระดับ</th>
+              <th>ราคาจริง</th>
+              <th>ราคาลงท้าย ฿_90</th>
+              <th>กำไร</th>
+              <th id="altLbl">Margin %</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fee Breakdown Card -->
+    <div class="card collapsible" id="cardFees">
+      <h2>
+        <span class="num">4</span> รายละเอียดค่าธรรมเนียม &amp; VAT
+        <span class="card-chevron" aria-hidden="true">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4 L6 8 L10 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+      </h2>
+      <div class="card-body">
+        <div class="fee-list" id="feeList"></div>
+        <p style="font-size: 11px; color: var(--ink-3); margin: 10px 0 0;">
+          * VAT คำนวณจากค่าธรรมเนียมที่หักไป (Input VAT) ใช้เครดิตคืนได้ตามจริง
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== BULK PANE ===== -->
+  <section id="paneBulk" class="pane">
+    <div class="card">
+      <h2><span class="num">B</span> คำนวณหลายชิ้นพร้อมกัน</h2>
+      <div class="bulk-actions">
+        <button class="btn primary" id="bulkAdd">+ เพิ่มแถว</button>
+        <button class="btn" id="bulkSamples">โหลดตัวอย่าง</button>
+        <button class="btn" id="bulkExport">ส่งออก CSV</button>
+        <button class="btn danger ghost" id="bulkClear">ล้างทั้งหมด</button>
+      </div>
+      <div class="bulk-wrap">
+        <table class="bulk-table" id="bulkTable">
+          <thead>
+            <tr>
+              <th>ชื่อ</th>
+              <th>สกุล</th>
+              <th>ต้นทุน</th>
+              <th>เรท</th>
+              <th>ต้นทาง</th>
+              <th>วิธีส่ง</th>
+              <th>กก.</th>
+              <th>แพ็ก ฿</th>
+              <th>Markup %</th>
+              <th>ราคาขาย ฿</th>
+              <th>กำไร ฿</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p style="font-size: 11px; color: var(--ink-3); margin-top: 10px;">
+        💡 แตะช่องเพื่อแก้ไข • ตารางเลื่อนซ้าย-ขวาได้ • บันทึกอัตโนมัติ
+      </p>
+    </div>
+  </section>
+
+  <p class="footer-note">ออกแบบสำหรับงานสะดวกบนมือถือ • บันทึกข้อมูลในเครื่องของคุณเอง</p>
+</div>
+
+<!-- ===== Settings Modal ===== -->
+<div class="modal-bg" id="settingsBg">
+  <div class="modal" role="dialog" aria-labelledby="settingsTitle">
+    <div class="modal-head">
+      <h3 id="settingsTitle">⚙️ ตั้งค่าค่าธรรมเนียม</h3>
+      <button class="modal-close" id="closeSettings" aria-label="ปิด">✕</button>
+    </div>
+    <div class="grid-1">
+      <div class="grid-2">
+        <div class="field">
+          <label>Shopee Fee <span class="hint">(%)</span></label>
+          <div class="currency-suffix" data-suffix="%"><input class="input" id="setShopee" type="number" step="0.1" /></div>
+        </div>
+        <div class="field">
+          <label>Affiliate <span class="hint">(%)</span></label>
+          <div class="currency-suffix" data-suffix="%"><input class="input" id="setAff" type="number" step="0.1" /></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>VAT <span class="hint">(%)</span></label>
+          <div class="currency-suffix" data-suffix="%"><input class="input" id="setVat" type="number" step="0.1" /></div>
+        </div>
+        <div style="display:none;"><input id="setBuf" type="number" /></div>
+      </div>
+      <p style="font-size:12px; color: var(--ink-3); margin: 0;">
+        ค่าเริ่มต้น: Shopee 22%, Affiliate 9%, VAT 7%
+      </p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" id="settingsReset">รีเซ็ตค่าเริ่มต้น</button>
+      <button class="btn primary" id="settingsSave">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =====================================================
+   Pricing Calculator — vanilla JS
+   ===================================================== */
+
+const DEFAULTS = {
+  shopee: 22,   // %
+  aff:    9,    // %
+  vat:    7,    // %
+  buffer: 8,    // %
+};
+const FX_DEFAULTS = { JPY: 0.21, USD: 32.33 };
+const SHIPPING = {
+  JP: { sea: 110, air: 350 },
+  US: { air: 650 } // USA only air
+};
+
+const PRESETS = [
+  { group: "Pokemon TCG JP",        items: [
+    { name: "Booster Box (30 ซอง)", weight: 0.45, origin: "JP" },
+    { name: "Half Box",              weight: 0.25, origin: "JP" },
+    { name: "Starter Deck",          weight: 0.10, origin: "JP" },
+    { name: "Pack (ซองเดี่ยว)",      weight: 0.02, origin: "JP" },
+    { name: "VSTAR Universe Box",    weight: 0.50, origin: "JP" },
+  ]},
+  { group: "One Piece TCG JP",      items: [
+    { name: "Booster Box",           weight: 0.45, origin: "JP" },
+    { name: "Starter Deck",          weight: 0.18, origin: "JP" },
+    { name: "Pack (ซองเดี่ยว)",      weight: 0.03, origin: "JP" },
+  ]},
+  { group: "Pokemon TCG US",        items: [
+    { name: "Booster Box 36p",       weight: 0.65, origin: "US" },
+    { name: "Elite Trainer Box (ETB)", weight: 0.95, origin: "US" },
+    { name: "Ultra Premium Collection (UPC)", weight: 1.80, origin: "US" },
+    { name: "Booster Bundle",        weight: 0.20, origin: "US" },
+    { name: "Tin",                   weight: 0.45, origin: "US" },
+    { name: "Pack (ซองเดี่ยว)",      weight: 0.03, origin: "US" },
+  ]},
+  { group: "Figure / Ichiban Kuji", items: [
+    { name: "Figure ทั่วไป",          weight: 0.80, origin: "JP" },
+    { name: "Kuji A–C (ใหญ่)",        weight: 1.20, origin: "JP" },
+    { name: "Kuji D–F (กลาง)",        weight: 0.50, origin: "JP" },
+    { name: "Kuji ใบเล็ก / รางวัล",   weight: 0.25, origin: "JP" },
+    { name: "Scale 1/7",              weight: 1.60, origin: "JP" },
+  ]},
+];
+
+/* ---------- State ---------- */
+let settings = loadJSON("pcSettings", DEFAULTS);
+let liveRates = loadJSON("pcLiveRates", { JPY: FX_DEFAULTS.JPY, USD: FX_DEFAULTS.USD, ts: 0 });
+let single = loadJSON("pcSingle", {
+  currency: "JPY",
+  origin: "JP",
+  ship: "sea",
+  preset: "",
+  costForeign: 5000,
+  costRate: FX_DEFAULTS.JPY,
+  weight: 0.45,
+  boxCost: 30,
+  packCost: 20,
+  buffer: false,
+  mode: "markup",  // markup or price
+  markup: 20,
+  price: null,
+});
+let tierMode = loadJSON("pcMode", { tier: "markup" });
+let bulkRows = loadJSON("pcBulk", []);
+
+function loadJSON(key, fb) {
+  try {
+    const v = localStorage.getItem(key);
+    if (!v) return JSON.parse(JSON.stringify(fb));
+    const p = JSON.parse(v);
+    return Array.isArray(fb) ? p : { ...fb, ...p };
+  } catch { return JSON.parse(JSON.stringify(fb)); }
+}
+function saveJSON(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch {} }
+
+/* ---------- Math ---------- */
+function netRetention(s = settings) {
+  const sh = s.shopee/100, af = s.aff/100, vat = s.vat/100;
+  return 1 - sh - af - (vat/(1+vat))*(1 - sh - af);
+}
+function calcTotalCost(d = single, s = settings) {
+  const goods   = (Number(d.costForeign)||0) * (Number(d.costRate)||0);
+  const shipRate = SHIPPING[d.origin]?.[d.origin === "US" ? "air" : d.ship] || 0;
+  const shipping = (Number(d.weight)||0) * shipRate;
+  const box      = Number(d.boxCost)||0;
+  const pack     = Number(d.packCost)||0;
+  return { goods, shipping, box, pack, total: goods + shipping + box + pack, shipRate };
+}
+// Given cost + desired markup => recommended retail price
+function priceFromMarkup(cost, markupPct, s = settings) {
+  const r = netRetention(s);
+  if (r <= 0) return 0;
+  return (cost * (1 + markupPct/100)) / r;
+}
+// Given price + cost => everything else
+function resultsFromPrice(price, cost, s = settings) {
+  const r = netRetention(s);
+  const net = price * r;
+  const profit = net - cost;
+  const margin = price ? (profit / price) * 100 : 0;
+  const markup = cost  ? (profit / cost) * 100  : 0;
+  return { price, net, profit, margin, markup, r };
+}
+function fmt(n, d=2) {
+  if (!isFinite(n)) return "—";
+  return Number(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+function fmt0(n) { return fmt(n, 0); }
+function fmt2(n) { return fmt(n, 2); }
+function roundTo90(n) {
+  if (!isFinite(n) || n <= 0) return 0;
+  const base = Math.ceil(n/100)*100;
+  return base - 10; // 1000 -> 990, 845 -> 990
+}
+
+/* ---------- DOM helpers ---------- */
+const $ = sel => document.querySelector(sel);
+const $$ = sel => document.querySelectorAll(sel);
+
+/* ---------- Initial population ---------- */
+let activePresetCat = "";
+function populatePresets() {
+  // Chip filter
+  const chipsEl = $("#presetChips");
+  if (chipsEl) {
+    chipsEl.innerHTML = `<button class="preset-chip active" data-cat="">ทั้งหมด</button>` +
+      PRESETS.map(g => `<button class="preset-chip" data-cat="${g.group}">${g.group.replace("Pokemon TCG ","ポケ ").replace("One Piece TCG ","OP ").replace("Figure / Ichiban Kuji","Figure / Kuji")}</button>`).join("");
+    chipsEl.addEventListener("click", e => {
+      const b = e.target.closest(".preset-chip"); if (!b) return;
+      activePresetCat = b.dataset.cat;
+      chipsEl.querySelectorAll(".preset-chip").forEach(x => x.classList.toggle("active", x === b));
+      renderPresetSelect();
+    });
+  }
+  renderPresetSelect();
+}
+function renderPresetSelect() {
+  const sel = $("#presetSel");
+  sel.innerHTML = `<option value="">— เลือกสินค้า —</option>`;
+  PRESETS.filter(g => !activePresetCat || g.group === activePresetCat).forEach(g => {
+    const og = document.createElement("optgroup");
+    og.label = g.group;
+    g.items.forEach(it => {
+      const opt = document.createElement("option");
+      opt.value = `${g.group}::${it.name}`;
+      opt.textContent = it.name;
+      opt.dataset.weight = it.weight;
+      opt.dataset.origin = it.origin;
+      og.appendChild(opt);
+    });
+    sel.appendChild(og);
+  });
+}
+
+function syncSingleInputs() {
+  // segs
+  $$("#curSeg button").forEach(b => b.classList.toggle("active", b.dataset.cur === single.currency));
+  $$("#originSeg button").forEach(b => b.classList.toggle("active", b.dataset.origin === single.origin));
+  $$("#shipSeg button").forEach(b => b.classList.toggle("active", b.dataset.ship === single.ship));
+
+  // ship behavior for US
+  const isUS = single.origin === "US";
+  const shipSeg = $("#shipSeg");
+  shipSeg.innerHTML = isUS
+    ? `<button data-ship="air" class="active" disabled>✈️ เครื่อง • 650 ฿/กก. (USA)</button>`
+    : `<button data-ship="sea" class="${single.ship==='sea'?'active':''}">🚢 เรือ • 110 ฿/กก.</button>
+       <button data-ship="air" class="${single.ship==='air'?'active':''}">✈️ เครื่อง • 350 ฿/กก.</button>`;
+  $("#shipHint").textContent = isUS ? "(สหรัฐฯ ส่งเครื่องเท่านั้น)" : "";
+  bindShipSeg();
+
+  // currency labels
+  const isJpy = single.currency === "JPY";
+  $("#costSuffix").setAttribute("data-suffix", isJpy ? "¥" : "$");
+  $("#costHint").textContent = isJpy ? "(JPY)" : "(USD)";
+  $("#fxLabel").textContent = isJpy ? "JPY → THB" : "USD → THB";
+
+  // values
+  $("#costForeign").value = single.costForeign ?? "";
+  $("#costRate").value    = (Number(single.costRate) || 0).toFixed(isJpy ? 4 : 2);
+  $("#weight").value      = single.weight ?? "";
+  $("#boxCost").value     = single.boxCost ?? "";
+  $("#packCost").value    = single.packCost ?? "";
+  $("#bufferOn").checked  = !!single.buffer;
+  $("#bufferLabel").textContent = settings.buffer;
+  $("#markupIn").value    = single.markup ?? 20;
+  $("#priceIn").value     = single.price ?? "";
+
+  // FX bar
+  renderFxBar();
+}
+
+function renderFxBar() {
+  const cur = single.currency;
+  const r = (liveRates[cur] && Number(liveRates[cur])) || FX_DEFAULTS[cur];
+  $("#fxRate").textContent = (cur === "JPY") ? r.toFixed(4) : r.toFixed(2);
+  const ts = liveRates.ts || 0;
+  const dot = $("#fxDot");
+  if (!ts) {
+    $("#fxAgo").textContent = "ใช้ค่าเริ่มต้น";
+    dot.classList.add("stale");
+  } else {
+    const ago = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+    $("#fxAgo").textContent = ago === 0 ? "เพิ่งอัปเดต" : `${ago} นาทีที่แล้ว`;
+    dot.classList.toggle("stale", ago > 60*6);
+  }
+}
+
+/* ---------- FX fetch ---------- */
+async function fetchFx(forceRefresh = false) {
+  const btn = $("#fxRefresh");
+  btn.classList.add("spinning");
+  try {
+    const res = await fetch("https://open.er-api.com/v6/latest/THB", { cache: forceRefresh ? "reload" : "default" });
+    const data = await res.json();
+    if (data && data.rates) {
+      // open.er-api returns rates from THB → x ; we need 1 unit of foreign in THB.
+      const jpyPerThb = data.rates.JPY;
+      const usdPerThb = data.rates.USD;
+      if (jpyPerThb) liveRates.JPY = 1 / jpyPerThb;
+      if (usdPerThb) liveRates.USD = 1 / usdPerThb;
+      liveRates.ts = Date.now();
+      saveJSON("pcLiveRates", liveRates);
+      // Auto-fill rate field if user hasn't manually changed in a way we can't tell — only set on first fetch.
+      // We update the input to the live rate so user can see.
+      single.costRate = liveRates[single.currency];
+      saveJSON("pcSingle", single);
+      syncSingleInputs();
+      recalc();
+    }
+  } catch (e) {
+    console.warn("FX fetch failed", e);
+  } finally {
+    setTimeout(() => btn.classList.remove("spinning"), 400);
+    renderFxBar();
+  }
+}
+
+/* ---------- Recalc orchestrator ---------- */
+function recalc() {
+  const { goods, shipping, box, pack, total, shipRate } = calcTotalCost(single, settings);
+
+  // Total box
+  $("#totalCost").textContent = fmt2(total);
+  const bd = `สินค้า ${fmt2(goods)} + ส่ง ${fmt2(shipping)} (${(single.weight||0)}กก × ${shipRate}) + กล่อง ${fmt2(box)} + แพ็ก ${fmt2(pack)}` + (false ? ` • +${settings.buffer}% buffer` : ""); + (single.buffer ? ` • +${settings.buffer}% buffer` : "");
+  $("#totalBreakdown").textContent = bd;
+
+  // Determine effective price
+  const priceIn = parseFloat($("#priceIn")?.value);
+  let effectivePrice, mode;
+  if (single.mode === "price" && isFinite(priceIn) && priceIn > 0) {
+    effectivePrice = priceIn;
+    mode = "price";
+  } else {
+    effectivePrice = priceFromMarkup(total, Number(single.markup)||0, settings);
+    mode = "markup";
+  }
+  const r = resultsFromPrice(effectivePrice, total, settings);
+
+  // ---- Hero summary ----
+  const hero = $("#hero");
+  const tag  = $("#heroTag");
+  const tagText = $("#heroTagText");
+  hero.classList.remove("state-warn","state-bad");
+  tag.classList.remove("warn","bad");
+  $("#heroProfitWrap")?.classList.remove("bad");
+  if (r.profit < 0) {
+    hero.classList.add("state-bad");
+    tag.classList.add("bad");
+    tagText.textContent = "ขาดทุน";
+    $("#heroProfitWrap")?.classList.add("bad");
+  } else if (r.margin < 10) {
+    hero.classList.add("state-warn");
+    tag.classList.add("warn");
+    tagText.textContent = "มาร์จิ้นต่ำ";
+  } else {
+    tagText.textContent = "ปลอดภัย";
+  }
+  $("#heroPrice").textContent = fmt2(r.price);
+  $("#heroRounded").textContent = "฿_90 " + fmt0(roundTo90(r.price));
+  $("#heroCost").textContent   = fmt2(total) + " ฿";
+  $("#heroProfit").textContent = (r.profit<0?"−":"") + fmt2(Math.abs(r.profit)) + " ฿";
+  $("#heroMargin").textContent = fmt2(r.margin) + "%";
+  $("#heroSub").textContent = mode === "price"
+    ? `ราคาที่คุณกำหนด • เข้ามือ ${fmt2(r.net)} ฿ • Markup ${fmt2(r.markup)}%`
+    : `ราคาแนะนำเพื่อกำไร ${fmt2(single.markup)}% • เข้ามือ ${fmt2(r.net)} ฿`;
+
+  // Flash animations
+  $("#totalBox").classList.remove("flash-cost");
+  void $("#totalBox").offsetWidth;
+  $("#totalBox").classList.add("flash-cost");
+  hero.classList.remove("hero-flash");
+  void hero.offsetWidth;
+  hero.classList.add("hero-flash");
+
+  renderTiers(total);
+  renderFees(r.price, total);
+}
+
+/* ---------- Tiers ---------- */
+const TIERS = [
+  { key: "be", label: "Break-even", pct: 0, cls: "row-be" },
+  { key: "10", label: "+10%",       pct: 10 },
+  { key: "15", label: "+15%",       pct: 15 },
+  { key: "20", label: "+20% แนะนำ", pct: 20, cls: "row-star" },
+  { key: "25", label: "+25%",       pct: 25 },
+  { key: "30", label: "+30%",       pct: 30 },
+  { key: "40", label: "+40% (เพดาน)", pct: 40, cls: "row-cap" },
+];
+function renderTiers(cost) {
+  const tbody = $("#tierTable tbody");
+  const mode = tierMode.tier || "markup";
+  $("#altLbl").textContent = mode === "markup" ? "Margin %" : "Markup %";
+  tbody.innerHTML = "";
+  tbody.onclick = e => {
+    const tr = e.target.closest("tr[data-pct]"); if (!tr) return;
+    const pct = Number(tr.dataset.pct);
+    single.mode = "markup";
+    single.markup = pct;
+    single.price = null;
+    saveJSON("pcSingle", single);
+    // sync UI
+    const mt = $("#modeToggle"); if (mt) {
+      mt.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.pmode === "markup"));
+    }
+    if ($("#modeMarkupWrap")) $("#modeMarkupWrap").style.display = "";
+    if ($("#modePriceWrap")) $("#modePriceWrap").style.display = "none";
+    $("#markupIn").value = pct;
+    if ($("#priceIn")) $("#priceIn").value = "";
+    recalc();
+  };
+  TIERS.forEach(t => {
+    let price;
+    if (mode === "markup") {
+      price = priceFromMarkup(cost, t.pct, settings);
+    } else {
+      // margin mode: price such that profit/price = pct%
+      // profit = price*r - cost; (price*r - cost)/price = pct/100 => price*(r - pct/100) = cost
+      const r = netRetention(settings);
+      const denom = r - t.pct/100;
+      price = denom > 0 ? cost/denom : 0;
+    }
+    const rounded = roundTo90(price);
+    const res = resultsFromPrice(price, cost, settings);
+    const alt = mode === "markup" ? res.margin : res.markup;
+    const tr = document.createElement("tr");
+    if (t.cls) tr.className = t.cls;
+    tr.dataset.pct = t.pct;
+    tr.title = "แตะเพื่อใช้ markup นี้";
+    tr.innerHTML = `
+      <td>${t.label}<span class="apply-hint">→ ใช้</span></td>
+      <td class="amt">${fmt2(price)}</td>
+      <td class="rounded">${fmt0(rounded)}</td>
+      <td class="amt">${(res.profit<0?"−":"") + fmt2(Math.abs(res.profit))}</td>
+      <td>${fmt2(alt)}%</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+/* ---------- Fee breakdown ---------- */
+function renderFees(price, cost) {
+  const s = settings;
+  const sh = s.shopee/100, af = s.aff/100, vat = s.vat/100;
+  const shFee = price * sh;
+  const afFee = price * af;
+  const feeBase = shFee + afFee;
+  const inputVat = feeBase * (vat/(1+vat)); // reclaimable
+  const outputVatOnPrice = price * (vat/(1+vat));
+  const net = price * netRetention(s);
+  const profit = net - cost;
+
+  const wrap = $("#feeList");
+  wrap.innerHTML = `
+    <div class="fee-row"><span class="lbl">ราคาขาย (Gross)</span><span class="val">${fmt2(price)} ฿</span></div>
+    <div class="fee-row"><span class="lbl">− ค่าธรรมเนียม Shopee (${s.shopee}%)</span><span class="val minus">−${fmt2(shFee)} ฿</span></div>
+    <div class="fee-row"><span class="lbl">− ค่า Affiliate (${s.aff}%)</span><span class="val minus">−${fmt2(afFee)} ฿</span></div>
+    <div class="fee-row sub"><span class="lbl">หลังหักค่าธรรมเนียม</span><span class="val">${fmt2(price - shFee - afFee)} ฿</span></div>
+    <div class="fee-row"><span class="lbl">− VAT รวมในราคา (${s.vat}%)</span><span class="val minus">−${fmt2(outputVatOnPrice)} ฿</span></div>
+    <div class="fee-row indent"><span class="lbl">+ Input VAT คืนจากค่าธรรมเนียม</span><span class="val plus">+${fmt2(inputVat)} ฿</span></div>
+    <div class="fee-row sub"><span class="lbl">เข้ามือจริง (Net Income)</span><span class="val">${fmt2(net)} ฿</span></div>
+  `;
+}
+
+/* ---------- Bulk ---------- */
+const SAMPLE_BULK = [
+  { name: "Pokemon JP Booster Box",  currency: "JPY", costForeign: 5500, costRate: 0.21, origin: "JP", ship: "sea", weight: 0.45, packCost: 15, markup: 20 },
+  { name: "OP TCG OP-09 Box",        currency: "JPY", costForeign: 4200, costRate: 0.21, origin: "JP", ship: "sea", weight: 0.45, packCost: 15, markup: 22 },
+  { name: "Pokemon US ETB",          currency: "USD", costForeign:  55,  costRate: 32.33,origin: "US", ship: "air", weight: 0.95, packCost: 20, markup: 18 },
+  { name: "Kuji A Figure",           currency: "JPY", costForeign: 12000,costRate: 0.21, origin: "JP", ship: "air", weight: 1.20, packCost: 30, markup: 25 },
+];
+
+function renderBulk() {
+  const tbody = $("#bulkTable tbody");
+  tbody.innerHTML = "";
+  bulkRows.forEach((row, idx) => {
+    const tr = document.createElement("tr");
+    const ship = row.origin === "US" ? "air" : row.ship;
+    const shipRate = SHIPPING[row.origin]?.[ship] || 0;
+    const goods = (Number(row.costForeign)||0) * (Number(row.costRate)||0);
+    const cost  = goods + (Number(row.weight)||0)*shipRate + (Number(row.packCost)||0);
+    const price = priceFromMarkup(cost, Number(row.markup)||0, settings);
+    const res   = resultsFromPrice(price, cost, settings);
+    const profitCls = res.profit > 0 ? "good" : "bad";
+    tr.innerHTML = `
+      <td><input data-i="${idx}" data-k="name" value="${row.name||""}" placeholder="ชื่อ"></td>
+      <td>
+        <select data-i="${idx}" data-k="currency">
+          <option value="JPY" ${row.currency==="JPY"?"selected":""}>JPY</option>
+          <option value="USD" ${row.currency==="USD"?"selected":""}>USD</option>
+        </select>
+      </td>
+      <td><input data-i="${idx}" data-k="costForeign" type="number" inputmode="decimal" step="any" value="${row.costForeign??""}"></td>
+      <td><input data-i="${idx}" data-k="costRate" type="number" inputmode="decimal" step="any" value="${row.costRate??""}"></td>
+      <td>
+        <select data-i="${idx}" data-k="origin">
+          <option value="JP" ${row.origin==="JP"?"selected":""}>🇯🇵 JP</option>
+          <option value="US" ${row.origin==="US"?"selected":""}>🇺🇸 US</option>
+        </select>
+      </td>
+      <td>
+        <select data-i="${idx}" data-k="ship" ${row.origin==="US"?"disabled":""}>
+          <option value="sea" ${row.ship==="sea"?"selected":""}>🚢 เรือ</option>
+          <option value="air" ${row.ship==="air"||row.origin==="US"?"selected":""}>✈️ เครื่อง</option>
+        </select>
+      </td>
+      <td><input data-i="${idx}" data-k="weight" type="number" inputmode="decimal" step="any" value="${row.weight??""}"></td>
+      <td><input data-i="${idx}" data-k="packCost" type="number" inputmode="decimal" step="any" value="${row.packCost??""}"></td>
+      <td><input data-i="${idx}" data-k="markup" type="number" inputmode="decimal" step="0.5" value="${row.markup??""}"></td>
+      <td class="out">${fmt2(price)}</td>
+      <td class="out ${profitCls}">${(res.profit<0?"−":"") + fmt2(Math.abs(res.profit))}</td>
+      <td class="actions"><button class="btn sm danger ghost" data-del="${idx}">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+  if (bulkRows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:24px; color: var(--ink-3); font-size: 13px;">ยังไม่มีรายการ — กด <strong>+ เพิ่มแถว</strong> หรือ <strong>โหลดตัวอย่าง</strong></td></tr>`;
+  }
+}
+
+function bulkInputHandler(e) {
+  const i = parseInt(e.target.dataset.i, 10);
+  const k = e.target.dataset.k;
+  if (isNaN(i) || !k) return;
+  const val = (e.target.tagName === "SELECT") ? e.target.value : e.target.value;
+  bulkRows[i][k] = (e.target.type === "number") ? (val === "" ? "" : Number(val)) : val;
+  if (k === "origin" && val === "US") bulkRows[i].ship = "air";
+  saveJSON("pcBulk", bulkRows);
+  renderBulk();
+}
+function exportCsv() {
+  const headers = ["ชื่อ","สกุล","ต้นทุน","เรท","ต้นทาง","วิธีส่ง","น้ำหนัก(kg)","ค่าซอง","Markup%","ราคาขาย","กำไร"];
+  const rows = bulkRows.map(r => {
+    const ship = r.origin === "US" ? "air" : r.ship;
+    const shipRate = SHIPPING[r.origin]?.[ship] || 0;
+    const cost = (Number(r.costForeign)||0)*(Number(r.costRate)||0) + (Number(r.weight)||0)*shipRate + (Number(r.packCost)||0);
+    const price = priceFromMarkup(cost, Number(r.markup)||0, settings);
+    const res   = resultsFromPrice(price, cost, settings);
+    return [r.name, r.currency, r.costForeign, r.costRate, r.origin, ship, r.weight, r.packCost, r.markup, price.toFixed(2), res.profit.toFixed(2)];
+  });
+  const csv = [headers, ...rows].map(r => r.map(c => `"${(c??"").toString().replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = `pricing-bulk-${new Date().toISOString().slice(0,10)}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+
+/* ---------- Bindings ---------- */
+function bindSegs() {
+  $("#curSeg").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    single.currency = b.dataset.cur;
+    single.costRate = liveRates[single.currency] || FX_DEFAULTS[single.currency];
+    saveJSON("pcSingle", single);
+    syncSingleInputs(); recalc();
+  });
+  $("#originSeg").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    single.origin = b.dataset.origin;
+    if (single.origin === "US") single.ship = "air";
+    saveJSON("pcSingle", single);
+    syncSingleInputs(); recalc();
+  });
+}
+function bindShipSeg() {
+  $("#shipSeg").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b || b.disabled) return;
+    single.ship = b.dataset.ship;
+    saveJSON("pcSingle", single);
+    $$("#shipSeg button").forEach(x => x.classList.toggle("active", x === b));
+    recalc();
+  });
+}
+function bindModeToggle() {
+  const mt = $("#modeToggle"); if (!mt) return;
+  mt.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const pm = b.dataset.pmode;
+    mt.querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
+    $("#modeMarkupWrap").style.display = pm === "markup" ? "" : "none";
+    $("#modePriceWrap").style.display  = pm === "price"  ? "" : "none";
+    single.mode = pm;
+    if (pm === "markup") { single.price = null; $("#priceIn").value = ""; }
+    saveJSON("pcSingle", single);
+    recalc();
+  });
+  // initial sync from state
+  const pm = single.mode === "price" ? "price" : "markup";
+  mt.querySelectorAll("button").forEach(x => x.classList.toggle("active", x.dataset.pmode === pm));
+  $("#modeMarkupWrap").style.display = pm === "markup" ? "" : "none";
+  $("#modePriceWrap").style.display  = pm === "price"  ? "" : "none";
+}
+function bindInputs() {
+  const handler = e => {
+    const v = e.target.value === "" ? "" : Number(e.target.value);
+    if (e.target.id === "costForeign") single.costForeign = v;
+    if (e.target.id === "costRate")    single.costRate = v;
+    if (e.target.id === "weight")      single.weight = v;
+    if (e.target.id === "boxCost")     single.boxCost = v;
+    if (e.target.id === "packCost")    single.packCost = v;
+    if (e.target.id === "markupIn")    { single.markup = v; single.mode = "markup"; $("#priceIn").value = ""; single.price = null; }
+    if (e.target.id === "priceIn")     {
+      if (e.target.value === "") { single.mode = "markup"; single.price = null; }
+      else { single.mode = "price"; single.price = v; }
+    }
+    saveJSON("pcSingle", single);
+    recalc();
+  };
+  ["costForeign","costRate","weight","boxCost","packCost","markupIn","priceIn"].forEach(id => {
+    $("#"+id).addEventListener("input", handler);
+  });
+  $("#bufferOn").addEventListener("change", e => {
+    single.buffer = e.target.checked;
+    saveJSON("pcSingle", single);
+    recalc();
+  });
+  $("#presetSel").addEventListener("change", e => {
+    const opt = e.target.selectedOptions[0];
+    if (!opt || !opt.dataset.weight) return;
+    single.weight = Number(opt.dataset.weight);
+    single.origin = opt.dataset.origin;
+    if (single.origin === "US") single.ship = "air";
+    saveJSON("pcSingle", single);
+    syncSingleInputs(); recalc();
+  });
+}
+function bindFx() {
+  $("#fxRefresh").addEventListener("click", () => fetchFx(true));
+}
+function bindTabs() {
+  $("#tabSingleBtn").addEventListener("click", () => switchTab("single"));
+  $("#tabBulkBtn").addEventListener("click", () => switchTab("bulk"));
+}
+function switchTab(t) {
+  $("#tabSingleBtn").classList.toggle("active", t === "single");
+  $("#tabBulkBtn").classList.toggle("active", t === "bulk");
+  $("#paneSingle").classList.toggle("active", t === "single");
+  $("#paneBulk").classList.toggle("active", t === "bulk");
+}
+function bindTierMode() {
+  $("#tierMode").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    tierMode.tier = b.dataset.mode;
+    saveJSON("pcMode", tierMode);
+    $$("#tierMode button").forEach(x => x.classList.toggle("active", x === b));
+    recalc();
+  });
+}
+function bindBulk() {
+  $("#bulkAdd").addEventListener("click", () => {
+    bulkRows.push({
+      name: "", currency: "JPY", costForeign: 0, costRate: liveRates.JPY || FX_DEFAULTS.JPY,
+      origin: "JP", ship: "sea", weight: 0.45, packCost: 15, markup: 20
+    });
+    saveJSON("pcBulk", bulkRows); renderBulk();
+  });
+  $("#bulkSamples").addEventListener("click", () => {
+    if (bulkRows.length && !confirm("แทนที่รายการปัจจุบันด้วยตัวอย่าง?")) return;
+    bulkRows = JSON.parse(JSON.stringify(SAMPLE_BULK));
+    saveJSON("pcBulk", bulkRows); renderBulk();
+  });
+  $("#bulkClear").addEventListener("click", () => {
+    if (!confirm("ลบทุกแถวจริง?")) return;
+    bulkRows = []; saveJSON("pcBulk", bulkRows); renderBulk();
+  });
+  $("#bulkExport").addEventListener("click", exportCsv);
+  const tbody = $("#bulkTable tbody");
+  tbody.addEventListener("input", bulkInputHandler);
+  tbody.addEventListener("change", bulkInputHandler);
+  tbody.addEventListener("click", e => {
+    const delIdx = e.target.closest("[data-del]")?.dataset.del;
+    if (delIdx != null) {
+      bulkRows.splice(parseInt(delIdx,10), 1);
+      saveJSON("pcBulk", bulkRows); renderBulk();
+    }
+  });
+}
+function bindSettings() {
+  const open = () => {
+    $("#setShopee").value = settings.shopee;
+    $("#setAff").value = settings.aff;
+    $("#setVat").value = settings.vat;
+    $("#setBuf").value = settings.buffer;
+    $("#settingsBg").classList.add("open");
+  };
+  const close = () => $("#settingsBg").classList.remove("open");
+  $("#openSettings").addEventListener("click", open);
+  $("#closeSettings").addEventListener("click", close);
+  $("#settingsBg").addEventListener("click", e => { if (e.target.id === "settingsBg") close(); });
+  $("#settingsSave").addEventListener("click", () => {
+    settings = {
+      shopee: Number($("#setShopee").value) || 0,
+      aff:    Number($("#setAff").value) || 0,
+      vat:    Number($("#setVat").value) || 0,
+      buffer: Number($("#setBuf").value) || 0,
+    };
+    saveJSON("pcSettings", settings);
+    $("#bufferLabel").textContent = settings.buffer;
+    close(); renderBulk(); recalc();
+  });
+  $("#settingsReset").addEventListener("click", () => {
+    settings = { ...DEFAULTS };
+    saveJSON("pcSettings", settings);
+    $("#setShopee").value = settings.shopee;
+    $("#setAff").value = settings.aff;
+    $("#setVat").value = settings.vat;
+    $("#setBuf").value = settings.buffer;
+  });
+}
+
+/* ---------- Collapsible cards ---------- */
+function bindCollapsibles() {
+  const state = loadJSON("pcCollapse", { cardTiers: false, cardFees: false });
+  ["cardTiers","cardFees"].forEach(id => {
+    const el = document.getElementById(id); if (!el) return;
+    if (state[id]) el.classList.add("collapsed");
+    // For the tier card, the header is .tier-head (contains the seg too).
+    const header = el.querySelector(".tier-head") || el.querySelector("h2");
+    header.addEventListener("click", e => {
+      // Avoid toggling when clicking inside the markup/margin seg or its buttons
+      if (e.target.closest(".seg")) return;
+      el.classList.toggle("collapsed");
+      state[id] = el.classList.contains("collapsed");
+      saveJSON("pcCollapse", state);
+    });
+  });
+}
+
+/* ---------- Boot ---------- */
+function boot() {
+  populatePresets();
+  syncSingleInputs();
+  $$("#tierMode button").forEach(b => b.classList.toggle("active", b.dataset.mode === tierMode.tier));
+  bindSegs();
+  bindShipSeg();
+  bindModeToggle();
+  bindInputs();
+  bindFx();
+  bindTabs();
+  bindTierMode();
+  bindBulk();
+  bindSettings();
+  bindCollapsibles();
+  recalc();
+  renderBulk();
+  // try to refresh FX once on load (non-blocking; offline-safe)
+  if (!liveRates.ts || (Date.now() - liveRates.ts) > 60*60*1000) fetchFx();
+}
+boot();
+</script>
+</body>
+</html>
